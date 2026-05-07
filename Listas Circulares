@@ -1,0 +1,210 @@
+class Jugador:
+    def __init__(self, nombre):
+        self.nombre = nombre
+        self.estado = "Activo"
+        self.turnos = 0
+        self.sig = None
+        self.ant = None
+
+
+class Torneo:
+    def __init__(self):
+        self.inicio = None
+        self.actual = None
+
+    def agregar(self, nombre):
+        nuevo = Jugador(nombre)
+
+        if self.inicio is None:
+            self.inicio = nuevo
+            nuevo.sig = nuevo
+            nuevo.ant = nuevo
+            self.actual = nuevo
+        else:
+            ultimo = self.inicio.ant
+            ultimo.sig = nuevo
+            nuevo.ant = ultimo
+            nuevo.sig = self.inicio
+            self.inicio.ant = nuevo
+
+        print("Jugador agregado.")
+
+    def recorrer(self):
+        if self.inicio is None:
+            print("No hay jugadores.")
+            return
+
+        aux = self.inicio
+        while True:
+            print(aux.nombre, "-", aux.estado, "- Turnos:", aux.turnos)
+            aux = aux.sig
+            if aux == self.inicio:
+                break
+
+    def buscar(self, nombre):
+        if self.inicio is None:
+            return None
+
+        aux = self.inicio
+        while True:
+            if aux.nombre.lower() == nombre.lower():
+                return aux
+
+            aux = aux.sig
+            if aux == self.inicio:
+                break
+
+        return None
+
+    def eliminar(self, nombre):
+        jugador = self.buscar(nombre)
+
+        if jugador is None:
+            print("Jugador no encontrado.")
+            return
+
+        if jugador.sig == jugador:
+            self.inicio = None
+            self.actual = None
+        else:
+            jugador.ant.sig = jugador.sig
+            jugador.sig.ant = jugador.ant
+
+            if jugador == self.inicio:
+                self.inicio = jugador.sig
+
+            if jugador == self.actual:
+                self.actual = jugador.sig
+
+        print("Jugador eliminado.")
+        self.recorrer()
+
+    def cambiar_estado(self, nombre, estado):
+        jugador = self.buscar(nombre)
+
+        if jugador is None:
+            print("Jugador no encontrado.")
+        else:
+            jugador.estado = estado
+            print("Estado cambiado a", estado)
+
+    def contar(self, estado=None):
+        if self.inicio is None:
+            return 0
+
+        total = 0
+        aux = self.inicio
+
+        while True:
+            if estado is None or aux.estado == estado:
+                total += 1
+
+            aux = aux.sig
+            if aux == self.inicio:
+                break
+
+        return total
+
+    def simular_turnos(self, cantidad):
+        if self.contar() < 6:
+            print("Debe registrar mínimo 6 jugadores.")
+            return
+
+        if cantidad < 10:
+            cantidad = 10
+
+        for i in range(cantidad):
+            while self.actual.estado != "Activo":
+                self.actual = self.actual.sig
+
+            print("Turno", i + 1, ":", self.actual.nombre)
+            self.actual.turnos += 1
+            self.actual = self.actual.sig
+
+        self.ganador()
+
+    def estadisticas(self):
+        print("Total jugadores:", self.contar())
+        print("Activos:", self.contar("Activo"))
+        print("Pausados:", self.contar("Pausado"))
+
+        mayor = self.inicio
+        aux = self.inicio.sig
+
+        while aux != self.inicio:
+            if aux.turnos > mayor.turnos:
+                mayor = aux
+            aux = aux.sig
+
+        print("Jugador con más turnos:", mayor.nombre)
+
+    def ganador(self):
+        if self.contar("Activo") == 1:
+            aux = self.inicio
+            while True:
+                if aux.estado == "Activo":
+                    print("GANADOR DEL TORNEO:", aux.nombre)
+                    break
+                aux = aux.sig
+        else:
+            print("Aún no hay ganador.")
+
+
+torneo = Torneo()
+
+while True:
+    print("\n1. Registrar")
+    print("2. Mostrar")
+    print("3. Buscar")
+    print("4. Eliminar")
+    print("5. Pausar")
+    print("6. Reactivar")
+    print("7. Simular turnos")
+    print("8. Estadísticas")
+    print("9. Ganador")
+    print("0. Salir")
+
+    op = input("Opción: ")
+
+    if op == "1":
+        nombre = input("Nombre: ")
+        torneo.agregar(nombre)
+
+    elif op == "2":
+        torneo.recorrer()
+
+    elif op == "3":
+        nombre = input("Nombre a buscar: ")
+        if torneo.buscar(nombre):
+            print("Jugador encontrado.")
+        else:
+            print("Jugador no encontrado.")
+
+    elif op == "4":
+        nombre = input("Nombre a eliminar: ")
+        torneo.eliminar(nombre)
+
+    elif op == "5":
+        nombre = input("Nombre a pausar: ")
+        torneo.cambiar_estado(nombre, "Pausado")
+
+    elif op == "6":
+        nombre = input("Nombre a reactivar: ")
+        torneo.cambiar_estado(nombre, "Activo")
+
+    elif op == "7":
+        cantidad = int(input("Cantidad de turnos: "))
+        torneo.simular_turnos(cantidad)
+
+    elif op == "8":
+        torneo.estadisticas()
+
+    elif op == "9":
+        torneo.ganador()
+
+    elif op == "0":
+        print("Fin del programa.")
+        break
+
+    else:
+        print("Opción incorrecta.")
